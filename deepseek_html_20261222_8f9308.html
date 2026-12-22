@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Школьный квест — один день</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #22c55e;
+      --danger: #f97316;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e3a8a, var(--bg) 55%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .game {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(28px, 5vw, 44px);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .screen {
+      display: none;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .bar {
+      height: 8px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar > div {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    #energy-bar { background: var(--accent); }
+    #knowledge-bar { background: var(--accent2); }
+    #mood-bar { background: #a78bfa; }
+
+    #progress {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+
+    .card p {
+      line-height: 1.55;
+    }
+
+    .options {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .option {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      text-align: left;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #082f49;
+    }
+
+    #next-btn {
+      margin-top: 16px;
+      width: 100%;
+      background: var(--accent2);
+      color: #052e16;
+    }
+
+    .result {
+      min-height: 24px;
+      margin: 16px 0 0;
+      color: #bbf7d0;
+    }
+
+    .end-stats {
+      display: grid;
+      gap: 8px;
+      margin: 18px 0;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header>
+      <h1>Школьный квест</h1>
+      <p class="subtitle">Один день из жизни ученика</p>
+    </header>
+
+    <section id="start-screen" class="screen active">
+      <p>
+        Ты — ученик 9 класса. Проживи школьный день: выбирай действия
+        и следи за энергией, знаниями и настроением.
+      </p>
+      <button id="start-btn" class="primary">Начать день</button>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label"><span>Энергия</span><span id="energy-val">100</span></div>
+          <div class="bar"><div id="energy-bar"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label"><span>Знания</span><span id="knowledge-val">0</span></div>
+          <div class="bar"><div id="knowledge-bar"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label"><span>Настроение</span><span id="mood-val">50</span></div>
+          <div class="bar"><div id="mood-bar"></div></div>
+        </div>
+      </div>
+
+      <div id="progress">Событие 1 из 8</div>
+
+      <div class="card">
+        <h2 id="event-title"></h2>
+        <p id="event-text"></p>
+        <div id="options" class="options"></div>
+        <p id="result" class="result"></p>
+        <button id="next-btn" hidden>Дальше</button>
+      </div>
+    </section>
+
+    <section id="end-screen" class="screen">
+      <h2 id="end-title"></h2>
+      <p id="end-text"></p>
+      <div id="end-stats" class="end-stats"></div>
+      <button id="restart-btn" class="primary">Пройти ещё раз</button>
+    </section>
+  </main>
+
+  <script>
+    const events = [
+      {
+        title: "Утро",
+        text: "Ты проснулся. До школы 40 минут. Что делаешь?",
+        options: [
+          {
+            label: "Позавтракать и повторить домашнее задание",
+            effects: { energy: 10, knowledge: 10, mood: 0 },
+            result: "Спокойное утро. Ты чувствуешь себя увереннее."
+          },
+          {
+            label: "Поспать ещё 10 минут",
+            effects: { energy: -10, knowledge: 0, mood: 10 },
+            result: "Сон был приятным, но завтрак пришлось пропустить."
+          },
+          {
+            label: "Сделать короткую зарядку",
+            effects: { energy: -5, knowledge: 0, mood: 15 },
+            result: "Ты взбодрился и настроился на день."
+          }
+        ]
+      },
+      {
+        title: "Первый урок: контрольная",
+        text: "Началась контрольная по математике. Как поступишь?",
+        options: [
+          {
+            label: "Сосредоточиться и решить, что знаешь",
+            effects: { energy: -10, knowledge: 15, mood: -5 },
+            result: "Ты потратил силы, но честно справился с заданиями."
+          },
+          {
+            label: "Попросить у учителя короткую подсказку по формуле",
+            effects: { energy: -5, knowledge: 8, mood: 5 },
+            result: "Учитель напомнил формулу. Стало понятнее."
+          },
+          {
+            label: "Отложить сложные задания и сделать простые",
+            effects: { energy: -5, knowledge: 5, mood: 0 },
+            result: "Ты не всё решил, но сохранил спокойствие."
+          }
+        ]
+      },
+      {
+        title: "Перемена",
+        text: "Большая перемена. Чем займёшься?",
+        options: [
+          {
+            label: "Повторить материал перед следующим уроком",
+            effects: { energy: -5, knowledge: 8, mood: -5 },
+            result: "Ты освежил в памяти тему, но немного устал."
+          },
+          {
+            label: "Пообщаться с друзьями",
+            effects: { energy: -5, knowledge: 0, mood: 12 },
+            result: "Разговор с друзьями поднял настроение."
+          },
+          {
+            label: "Выйти на воздух",
+            effects: { energy: 10, knowledge: 0, mood: 6 },
+            result: "Свежий воздух помог перезагрузиться."
+          }
+        ]
+      },
+      {
+        title: "Столовая",
+        text: "Обеденный перерыв. Что выберешь?",
+        options: [
+          {
+            label: "Полноценный обед",
+            effects: { energy: 15, knowledge: 0, mood: 5 },
+            result: "Сытный обед вернул силы."
+          },
+          {
+            label: "Булочку и чай",
+            effects: { energy: 5, knowledge: 0, mood: 6 },
+            result: "Быстро и приятно, но сытости хватит ненадолго."
+          },
+          {
+            label: "Пропустить обед и дочитать параграф",
+            effects: { energy: -10, knowledge: 8, mood: -3 },
+            result: "Ты узнал больше, но организм недоволен."
+          }
+        ]
+      },
+      {
+        title: "Урок литературы",
+        text: "Учитель спрашивает, кто хочет выступить с анализом стихотворения.",
+        options: [
+          {
+            label: "Вызваться и выступить",
+            effects: { energy: -10, knowledge: 12, mood: 8 },
+            result: "Волновался, но выступление прошло хорошо."
+          },
+          {
+            label: "Подготовить краткий план и ответить",
+            effects: { energy: -5, knowledge: 8, mood: 4 },
+            result: "Короткий ответ получился уверенным."
+          },
+          {
+            label: "Отсидеться и послушать других",
+            effects: { energy: 0, knowledge: 3, mood: -5 },
+            result: "Ты узнал чужие мысли, но сам не проявился."
+          }
+        ]
+      },
+      {
+        title: "Групповой проект",
+        text: "Нужно сделать проект в группе. Какую роль возьмёшь?",
+        options: [
+          {
+            label: "Взять на себя организацию",
+            effects: { energy: -10, knowledge: 10, mood: 5 },
+            result: "Ты распределил задачи, и дело пошло быстрее."
+          },
+          {
+            label: "Сделать свою часть работы",
+            effects: { energy: -5, knowledge: 7, mood: 0 },
+            result: "Ты внёс понятный вклад в общий результат."
+          },
+          {
+            label: "Помочь однокласснику разобраться",
+            effects: { energy: -5, knowledge: 5, mood: 10 },
+            result: "Объясняя другому, ты и сам лучше понял тему."
+          }
+        ]
+      },
+      {
+        title: "Спорная ситуация",
+        text: "На перемене одноклассник начинает дразнить другого. Что сделаешь?",
+        options: [
+          {
+            label: "Спокойно поговорить с обидчиком",
+            effects: { energy: -5, knowledge: 0, mood: 6 },
+            result: "Ты попробовал решить ситуацию словами. Конфликт стал тише."
+          },
+          {
+            label: "Позвать учителя или школьного психолога",
+            effects: { energy: -5, knowledge: 0, mood: 3 },
+            result: "Взрослый вмешался и помог остановить насмешки."
+          },
+          {
+            label: "Поддержать того, кого дразнят",
+            effects: { energy: -3, knowledge: 0, mood: 8 },
+            result: "Твоя поддержка помогла человеку почувствовать себя не одиноким."
+          }
+        ]
+      },
+      {
+        title: "Конец дня",
+        text: "Уроки закончились. Дома есть домашнее задание. Как поступишь?",
+        options: [
+          {
+            label: "Сделать всё сразу",
+            effects: { energy: -15, knowledge: 15, mood: -5 },
+            result: "Ты закрыл домашку, но сильно устал."
+          },
+          {
+            label: "Отложить на вечер и отдохнуть",
+            effects: { energy: 10, knowledge: -5, mood: 10 },
+            result: "Отдых помог, но задание осталось на потом."
+          },
+          {
+            label: "Составить план и сделать самое важное",
+            effects: { energy: -5, knowledge: 10, mood: 5 },
+            result: "Разумный план: ты сделал главное и оставил время на отдых."
+          }
+        ]
+      }
+    ];
+
+    const state = {
+      energy: 100,
+      knowledge: 0,
+      mood: 50,
+      index: 0
+    };
+
+    const startScreen = document.getElementById("start-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const endScreen = document.getElementById("end-screen");
+
+    const energyVal = document.getElementById("energy-val");
+    const knowledgeVal = document.getElementById("knowledge-val");
+    const moodVal = document.getElementById("mood-val");
+
+    const energyBar = document.getElementById("energy-bar");
+    const knowledgeBar = document.getElementById("knowledge-bar");
+    const moodBar = document.getElementById("mood-bar");
+
+    const progress = document.getElementById("progress");
+    const eventTitle = document.getElementById("event-title");
+    const eventText = document.getElementById("event-text");
+    const optionsBox = document.getElementById("options");
+    const result = document.getElementById("result");
+    const nextBtn = document.getElementById("next-btn");
+
+    const endTitle = document.getElementById("end-title");
+    const endText = document.getElementById("end-text");
+    const endStats = document.getElementById("end-stats");
+
+    function clamp(value) {
+      return Math.max(0, Math.min(100, value));
+    }
+
+    function showScreen(screen) {
+      document.querySelectorAll(".screen").forEach((el) => {
+        el.classList.remove("active");
+      });
+      screen.classList.add("active");
+    }
+
+    function updateStats() {
+      energyVal.textContent = state.energy;
+      knowledgeVal.textContent = state.knowledge;
+      moodVal.textContent = state.mood;
+
+      energyBar.style.width = state.energy + "%";
+      knowledgeBar.style.width = state.knowledge + "%";
+      moodBar.style.width = state.mood + "%";
+    }
+
+    function renderEvent() {
+      const event = events[state.index];
+
+      progress.textContent = `Событие ${state.index + 1} из ${events.length}`;
+      eventTitle.textContent = event.title;
+      eventText.textContent = event.text;
+      result.textContent = "";
+      optionsBox.innerHTML = "";
+      nextBtn.hidden = true;
+
+      event.options.forEach((option) => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = option.label;
+        btn.addEventListener("click", () => chooseOption(option));
+        optionsBox.appendChild(btn);
+      });
+
+      updateStats();
+    }
+
+    function chooseOption(option) {
+      for (const key in option.effects) {
+        state[key] = clamp(state[key] + option.effects[key]);
+      }
+
+      result.textContent = option.result;
+      optionsBox.innerHTML = "";
+      nextBtn.hidden = false;
+      updateStats();
+    }
+
+    function nextEvent() {
+      state.index += 1;
+
+      if (state.index >= events.length) {
+        endGame();
+      } else {
+        renderEvent();
+      }
+    }
+
+    function endGame() {
+      let title = "Обычный школьный день";
+      let text = "День прошёл спокойно. Ты справился с основными делами.";
+
+      if (state.knowledge >= 55 && state.mood >= 50) {
+        title = "Отличный день!";
+        text = "Ты много узнал, сохранил настроение и уверенно прошёл через школьные задачи.";
+      } else if (state.knowledge >= 40) {
+        title = "День с пользой";
+        text = "Ты хорошо поработал на уроках. Есть куда расти, но результат уже заметен.";
+      } else if (state.mood >= 65) {
+        title = "Весёлый день";
+        text = "Настроение было отличным, хотя учебные задачи отошли на второй план.";
+      } else if (state.energy < 30) {
+        title = "Усталый день";
+        text = "Ты много успел, но к вечеру сил почти не осталось. Стоит поберечь энергию.";
+      }
+
+      endTitle.textContent = title;
+      endText.textContent = text;
+      endStats.innerHTML = `
+        <div>Энергия: <b>${state.energy}</b></div>
+        <div>Знания: <b>${state.knowledge}</b></div>
+        <div>Настроение: <b>${state.mood}</b></div>
+      `;
+
+      showScreen(endScreen);
+    }
+
+    function startGame() {
+      state.energy = 100;
+      state.knowledge = 0;
+      state.mood = 50;
+      state.index = 0;
+
+      showScreen(gameScreen);
+      renderEvent();
+    }
+
+    document.getElementById("start-btn").addEventListener("click", startGame);
+    document.getElementById("restart-btn").addEventListener("click", startGame);
+    nextBtn.addEventListener("click", nextEvent);
+  </script>
+</body>
+</html>
